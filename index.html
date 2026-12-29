@@ -1,468 +1,638 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Isobar — Meteorological Desk</title>
+
+  <!-- Google Fonts: Space Grotesk, Instrument Sans, Space Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
-    href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=Space+Mono:wght@400;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=Space+Grotesk:wght@600;700&family=Space+Mono:wght@400;700&display=swap"
     rel="stylesheet"
   />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            display: ['"Space Grotesk"', 'sans-serif'],
+            sans: ['"Instrument Sans"', 'sans-serif'],
+            mono: ['"Space Mono"', 'monospace'],
+          },
+          colors: {
+            primary: '#7B1318',
+            'primary-container': '#9B2C2C',
+            secondary: '#3B6090',
+            'secondary-container': '#D4E3FF',
+            tertiary: '#004548',
+            'tertiary-container': '#A7EFF3',
+            success: '#1E6B45',
+            warning: '#A85506',
+            danger: '#BA1A1A',
+            bg: '#F9F7F7',
+            surface: '#FFF8F7',
+            tile: '#FFF0EF',
+            ink: '#241918',
+            muted: '#574140',
+            outline: '#8B716F',
+            'outline-var': '#DFBFBD',
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Custom Styles -->
   <link rel="stylesheet" href="style.css" />
 </head>
-<body>
-  <!-- TOP BAR -->
-  <header class="topbar" id="appHeader">
-    <div class="topbar-inner">
-      <div class="brand-group" id="brandHomeBtn" role="button" tabindex="0" aria-label="Isobar Home">
-        <div class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+<body class="min-h-screen flex flex-col pb-24 md:pb-8">
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header
+    class="sticky top-0 z-40 border-b backdrop-blur-md"
+    style="background-color: color-mix(in srgb, var(--surface) 92%, transparent); border-color: var(--border);"
+  >
+    <div class="max-w-7xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-2 md:gap-3">
+      <!-- Left Brand -->
+      <div class="flex items-center gap-2.5 md:gap-3 min-w-0 shrink-0">
+        <button
+          id="brand-home-btn"
+          class="w-9 h-9 md:w-10 md:h-10 rounded-full flex items-center justify-center shrink-0 cursor-pointer"
+          style="background-color: #7B1318;"
+          aria-label="Isobar Home"
+        >
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0z" />
-            <line x1="16" y1="7" x2="20" y2="7" />
-            <line x1="16" y1="11" x2="19" y2="11" />
+            <path d="M17 7h3" />
+            <path d="M17 11h2" />
           </svg>
-        </div>
-        <div class="brand-text">
-          <span class="brand-name">Isobar</span>
-          <span class="brand-sub" id="brandSubtitle">Meteorological Desk</span>
+        </button>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span id="header-title" class="font-display font-bold text-base md:text-lg leading-tight truncate">Isobar</span>
+          </div>
+          <p id="header-subtitle" class="text-[11px] font-medium truncate tabular" style="color: var(--muted);">
+            Meteorological Desk
+          </p>
         </div>
       </div>
 
-      <!-- Context-aware center pill bar (populated by JS per view) -->
-      <nav class="center-pills" id="headerContextBar" aria-label="View shortcuts"></nav>
+      <!-- Center Contextual Pills (Desktop & Tablet) -->
+      <div class="hidden lg:flex items-center gap-2 overflow-x-auto no-scrollbar py-1 min-w-0">
+        <div id="header-context-pills" class="flex items-center gap-1.5 shrink-0"></div>
+      </div>
 
-      <!-- Global controls -->
-      <div class="topbar-actions">
-        <div class="view-switcher desktop-only" role="tablist" aria-label="Primary views">
-          <button type="button" class="nav-tab active" data-view="forecast" role="tab" aria-selected="true">Forecast</button>
-          <button type="button" class="nav-tab" data-view="radar" role="tab" aria-selected="false">Radar</button>
-          <button type="button" class="nav-tab" data-view="cities" role="tab" aria-selected="false">Cities</button>
-        </div>
+      <!-- Right Controls -->
+      <div class="flex items-center gap-1.5 md:gap-2 shrink-0">
+        <!-- View Switcher Pills (Desktop) -->
+        <nav class="hidden md:flex items-center p-0.5 rounded-full border shrink-0" style="background: var(--card); border-color: var(--border);">
+          <button data-view="forecast" class="nav-tab pill-btn px-2.5 py-1 text-xs font-semibold cursor-pointer">Forecast</button>
+          <button data-view="radar" class="nav-tab pill-btn px-2.5 py-1 text-xs font-semibold cursor-pointer">Radar</button>
+          <button data-view="cities" class="nav-tab pill-btn px-2.5 py-1 text-xs font-semibold cursor-pointer">Cities</button>
+        </nav>
 
-        <div class="locate-wrap">
-          <button type="button" class="pill-btn locate-btn" id="locateBtn" aria-expanded="false" aria-controls="locatePopover" title="Live Location">
-            <span class="status-dot" id="locateDot"></span>
-            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <!-- Live Location Popover Trigger -->
+        <div class="relative">
+          <button
+            id="locate-btn"
+            class="pill-btn inline-flex items-center gap-1.5 px-2.5 md:px-3 py-1.5 text-xs font-semibold border cursor-pointer"
+            style="background: var(--card); border-color: var(--border); color: var(--ink);"
+            title="Live Location Settings"
+          >
+            <span id="locate-dot" class="hidden w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+            <svg id="locate-icon" class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
               <circle cx="12" cy="12" r="7" />
-              <circle cx="12" cy="12" r="2" />
-              <line x1="12" y1="2" x2="12" y2="5" />
-              <line x1="12" y1="19" x2="12" y2="22" />
-              <line x1="2" y1="12" x2="5" y2="12" />
-              <line x1="19" y1="12" x2="22" y2="12" />
             </svg>
-            <span class="desktop-label">Locate</span>
+            <span id="locate-label" class="hidden sm:inline max-w-[110px] truncate">Locate Me</span>
           </button>
 
           <!-- Live Location Popover -->
-          <div class="locate-popover hidden" id="locatePopover" role="dialog" aria-label="Live location settings">
-            <div class="popover-head">
-              <span class="popover-title">Live Location</span>
-              <span class="accuracy-badge" id="locateStatusBadge">INACTIVE</span>
+          <div
+            id="locate-popover"
+            class="hidden absolute right-0 mt-2 w-72 isobar-card p-4 z-50 space-y-3"
+          >
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-display font-bold text-sm">Live Location</h3>
+                <p id="loc-popover-status" class="text-[11px] mt-0.5" style="color: var(--muted);">Detect local weather telemetry</p>
+              </div>
+              <span id="loc-source-badge" class="pill-btn px-2 py-0.5 font-mono text-[10px] font-bold shrink-0" style="background: var(--tile); color: var(--muted);">
+                NOT SET
+              </span>
             </div>
-            <p class="popover-place" id="locatePlace">Not detected yet</p>
-            <p class="popover-coords mono-sm" id="locateCoords">— , —</p>
-            <div class="popover-actions">
-              <button type="button" class="btn-primary btn-full" id="refreshGpsBtn">Refresh GPS Coordinates</button>
-              <button type="button" class="btn-ghost btn-full" id="useIpBtn">Use Approximate IP Location</button>
+
+            <div class="isobar-tile p-2.5 font-mono text-[11px] tabular flex items-center justify-between">
+              <span style="color: var(--muted);">Coords</span>
+              <span id="loc-coords-readout">—</span>
             </div>
-            <label class="toggle-row" for="autoDetectToggle">
-              <span>Auto-detect on startup</span>
-              <input type="checkbox" id="autoDetectToggle" />
-              <span class="switch-ui" aria-hidden="true"></span>
+
+            <div class="space-y-1.5">
+              <button
+                id="btn-refresh-gps"
+                class="w-full pill-btn px-3 py-2 text-xs font-semibold text-white cursor-pointer flex items-center justify-center gap-2"
+                style="background-color: #7B1318;"
+              >
+                <span>Refresh GPS Coordinates</span>
+              </button>
+              <button
+                id="btn-ip-fallback"
+                class="w-full pill-btn px-3 py-2 text-xs font-semibold border cursor-pointer"
+                style="background: var(--card); border-color: var(--border); color: var(--ink);"
+              >
+                Use Approximate IP Location
+              </button>
+            </div>
+
+            <label class="flex items-center justify-between gap-2 pt-2 border-t cursor-pointer text-xs" style="border-color: var(--border);">
+              <span style="color: var(--muted);">Auto-detect on startup</span>
+              <input id="toggle-auto-locate" type="checkbox" class="accent-[#7B1318] w-4 h-4 cursor-pointer" />
             </label>
           </div>
         </div>
 
-        <div class="unit-toggle" role="group" aria-label="Temperature units">
-          <button type="button" class="unit-btn active" id="unitToggleF" data-unit="F">°F</button>
-          <button type="button" class="unit-btn" id="unitToggleC" data-unit="C">°C</button>
+        <!-- °F / °C Segmented Toggle -->
+        <div class="flex items-center p-0.5 rounded-full border shrink-0" style="background: var(--card); border-color: var(--border);">
+          <button id="unit-f" class="pill-btn px-2 py-1 text-xs font-mono font-bold cursor-pointer">°F</button>
+          <button id="unit-c" class="pill-btn px-2 py-1 text-xs font-mono font-bold cursor-pointer">°C</button>
         </div>
 
-        <button type="button" class="pill-btn desktop-only" id="addCityBtn">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-          <span>Add City</span>
+        <!-- + Add City (Desktop) -->
+        <button
+          id="open-add-city"
+          class="hidden xl:inline-flex pill-btn items-center gap-1 px-3 py-1.5 text-xs font-semibold border cursor-pointer shrink-0"
+          style="background: var(--card); border-color: var(--border); color: var(--ink);"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          Add City
         </button>
 
-        <button type="button" class="icon-btn" id="themeToggleBtn" aria-label="Toggle dark mode" title="Toggle theme">
-          <svg id="themeIcon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z" />
-          </svg>
+        <!-- Dark Mode Toggle -->
+        <button
+          id="theme-toggle"
+          class="hidden sm:flex w-8 h-8 rounded-full items-center justify-center border cursor-pointer shrink-0"
+          style="background: var(--card); border-color: var(--border); color: var(--muted);"
+          title="Toggle light/dark theme"
+          aria-label="Toggle theme"
+        >
+          <svg id="theme-icon-sun" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+          <svg id="theme-icon-moon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
         </button>
       </div>
     </div>
   </header>
 
-  <main class="container">
-    <!-- ==================== VIEW 1: FORECAST ==================== -->
-    <section class="view active" id="viewForecast" aria-label="Forecast Desk">
-      <!-- Hero Strip -->
-      <article class="card hero-card">
-        <div class="hero-left">
-          <div class="hero-title-row">
-            <h1 class="city-headline" id="heroCityName">San Francisco, CA</h1>
-            <span class="station-pill mono-sm" id="heroStationTime">KSFO · 09:40 PST</span>
-            <span class="advisory-pill" id="heroAdvisory">Onshore Breeze Advisory</span>
-          </div>
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-7xl w-full mx-auto px-4 md:px-6 pt-4 md:pt-6 flex-1">
 
-          <div class="hero-temp-row">
-            <div class="hero-weather-icon" id="heroIcon" aria-hidden="true"></div>
-            <div class="hero-temp" id="heroTemp">61°</div>
-            <div class="hero-condition-mobile">
-              <div class="condition-title" id="heroConditionMobile">Partly Cloudy</div>
-              <div class="mono-sm muted" id="heroFeelsMobile">Feels 59°</div>
+    <!-- Calm GPS Notice / Error Banner -->
+    <div id="location-banner" class="hidden mb-4 isobar-card px-4 py-3 flex flex-wrap items-center justify-between gap-3" style="border-color: #9B2C2C;">
+      <div class="flex items-center gap-2.5 text-xs md:text-sm">
+        <span class="w-2 h-2 rounded-full shrink-0" style="background: #9B2C2C;"></span>
+        <span id="location-banner-text">Browser location was denied or blocked in this preview.</span>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="banner-ip-btn" class="pill-btn px-3 py-1 text-xs font-semibold text-white cursor-pointer" style="background: #3B6090;">Use IP Location</button>
+        <button id="banner-dismiss-btn" class="pill-btn px-2.5 py-1 text-xs font-semibold border cursor-pointer" style="border-color: var(--border); color: var(--muted);">Dismiss</button>
+      </div>
+    </div>
+
+    <!-- Subtle API Sync Line -->
+    <div id="sync-banner" class="hidden mb-3 text-[11px] font-mono flex items-center gap-2 tabular" style="color: var(--muted);">
+      <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 inline-block"></span>
+      <span id="sync-text">Live Open-Meteo telemetry synced</span>
+    </div>
+
+    <!-- ============== VIEW 1: FORECAST (METEOROLOGICAL DESK) ============== -->
+    <section id="view-forecast" class="view-panel space-y-5 md:space-y-6">
+      <!-- Hero Strip Card -->
+      <div class="isobar-card p-5 md:p-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-6 items-center">
+          <!-- Left: City & Current Temp -->
+          <div class="lg:col-span-6 space-y-2.5 md:space-y-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <h1 id="hero-city" class="font-display font-bold text-2xl md:text-4xl tracking-tight">San Francisco, CA</h1>
+              <span id="hero-icao" class="isobar-tile pill-btn px-2.5 py-1 font-mono text-[11px] tabular" style="color: var(--muted);">
+                KSFO · 09:40 PST
+              </span>
+              <span id="hero-advisory" class="pill-btn inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-semibold text-white" style="background-color: #9B2C2C;">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+                <span id="hero-advisory-text">Onshore Breeze Advisory</span>
+              </span>
+            </div>
+
+            <div class="flex items-center gap-3 md:gap-4">
+              <div id="hero-icon" class="w-12 h-12 md:w-16 md:h-16 shrink-0" style="color: #3B6090;"></div>
+              <div id="hero-temp" class="font-display font-bold text-5xl md:text-[64px] leading-none tracking-tight tabular">61°</div>
+              <div class="pl-1 md:pl-2">
+                <div id="hero-condition" class="font-display font-semibold text-lg md:text-xl leading-tight">Partly Cloudy</div>
+                <div id="hero-feels-short" class="font-mono text-xs tabular mt-0.5" style="color: var(--muted);">Feels 59°</div>
+              </div>
+            </div>
+
+            <p id="hero-briefing" class="text-sm md:text-[15px] leading-relaxed" style="color: var(--muted);">
+              Light coastal fog clearing by mid-morning; steady afternoon onshore breeze.
+            </p>
+            <div id="hero-hl" class="font-mono text-xs tabular" style="color: var(--muted);">
+              Feels 59° · H: 64° · L: 51°
             </div>
           </div>
 
-          <div class="condition-title desktop-only" id="heroCondition">Partly Cloudy</div>
-          <p class="hero-summary" id="heroSummary">
-            Light coastal fog clearing by mid-morning; steady afternoon onshore breeze.
-          </p>
-          <p class="hero-subline mono-sm muted" id="heroSubline">Feels 59° · H: 64° · L: 51°</p>
+          <!-- Right: Mobile Compact 2-Tile Row (Wind + AQI) & Desktop 2x2 Grid -->
+          <div class="lg:col-span-6 grid grid-cols-2 gap-3 md:gap-4">
+            <div class="isobar-tile p-3.5 md:p-4">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-medium" style="color: var(--muted);">Wind</span>
+                <svg class="w-4 h-4" style="color: #3B6090;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+              </div>
+              <div id="metric-wind" class="font-mono font-bold text-base md:text-xl tabular">NW 14 mph</div>
+              <div id="metric-wind-sub" class="text-[11px] md:text-xs mt-0.5 tabular" style="color: var(--muted);">Gusts to 21 mph</div>
+            </div>
+
+            <!-- Mobile AQI Quick Tile -->
+            <div class="isobar-tile p-3.5 md:hidden">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-medium" style="color: var(--muted);">Air Quality</span>
+              </div>
+              <div id="mobile-aqi-val" class="font-mono font-bold text-base tabular" style="color: #1E6B45;">28 · Good</div>
+              <div id="mobile-aqi-sub" class="text-[11px] mt-0.5 tabular" style="color: var(--muted);">PM2.5 6.4</div>
+            </div>
+
+            <div class="isobar-tile p-3.5 md:p-4 hidden md:block">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-medium" style="color: var(--muted);">Pressure</span>
+                <svg class="w-4 h-4" style="color: #3B6090;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 12l4-3"/></svg>
+              </div>
+              <div id="metric-pressure" class="font-mono font-bold text-lg md:text-xl tabular">1018 hPa</div>
+              <div id="metric-pressure-sub" class="text-xs mt-0.5 font-medium" style="color: #1E6B45;">Rising steadily</div>
+            </div>
+
+            <div class="isobar-tile p-3.5 md:p-4 hidden md:block">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-medium" style="color: var(--muted);">Humidity</span>
+                <svg class="w-4 h-4" style="color: #3B6090;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+              </div>
+              <div id="metric-humidity" class="font-mono font-bold text-lg md:text-xl tabular">68%</div>
+              <div id="metric-humidity-sub" class="text-xs mt-0.5 tabular" style="color: var(--muted);">Dew point 50°</div>
+            </div>
+
+            <div class="isobar-tile p-3.5 md:p-4 hidden md:block">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-medium" style="color: var(--muted);">Visibility</span>
+                <svg class="w-4 h-4" style="color: #3B6090;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+              </div>
+              <div id="metric-vis" class="font-mono font-bold text-lg md:text-xl tabular">10.0 mi</div>
+              <div id="metric-vis-sub" class="text-xs mt-0.5 tabular" style="color: var(--muted);">Ceiling 2,800 ft</div>
+            </div>
+          </div>
         </div>
-
-        <div class="hero-metrics-grid">
-          <div class="metric-tile">
-            <div class="tile-head">
-              <span class="label-md muted">Wind</span>
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" class="tile-icon">
-                <path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2" />
-              </svg>
-            </div>
-            <div class="mono-lg" id="metricWind">NW 14 mph</div>
-            <div class="body-sm muted" id="metricWindSub">Gusts to 21 mph</div>
-          </div>
-
-          <div class="metric-tile">
-            <div class="tile-head">
-              <span class="label-md muted">Pressure</span>
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" class="tile-icon">
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 12l4-3" />
-              </svg>
-            </div>
-            <div class="mono-lg" id="metricPressure">1018 hPa</div>
-            <div class="body-sm muted" id="metricPressureSub">Rising steadily</div>
-          </div>
-
-          <div class="metric-tile">
-            <div class="tile-head">
-              <span class="label-md muted">Humidity</span>
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" class="tile-icon">
-                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
-              </svg>
-            </div>
-            <div class="mono-lg" id="metricHumidity">68%</div>
-            <div class="body-sm muted" id="metricHumiditySub">Dew point 50°</div>
-          </div>
-
-          <div class="metric-tile">
-            <div class="tile-head">
-              <span class="label-md muted">Visibility</span>
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" class="tile-icon">
-                <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7z" />
-                <circle cx="12" cy="12" r="3" />
-              </svg>
-            </div>
-            <div class="mono-lg" id="metricVisibility">10.0 mi</div>
-            <div class="body-sm muted" id="metricVisibilitySub">Ceiling 2,800 ft</div>
-          </div>
-        </div>
-      </article>
+      </div>
 
       <!-- 3-Column Bento Grid -->
-      <div class="bento-grid">
-        <!-- Column 1: 10-Day Outlook -->
-        <article class="card outlook-card">
-          <div class="card-header">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-6 items-start">
+        <!-- Col 1: 10-Day Outlook -->
+        <div class="isobar-card p-5 lg:col-span-4 order-2 lg:order-1">
+          <div class="flex items-start justify-between mb-4">
             <div>
-              <h2 class="headline-sm">10-Day Outlook</h2>
-              <p class="body-sm muted">Select a day to inspect hourly curve</p>
+              <h2 id="outlook-heading" class="font-display font-semibold text-lg">10-Day Outlook</h2>
+              <p class="text-xs mt-0.5" style="color: var(--muted);">Select a day to inspect hourly curve</p>
             </div>
-            <span class="mono-sm muted" id="tenDayRangeLabel">Dec 28–Jan 6</span>
+            <span id="outlook-range" class="font-mono text-[11px] tabular" style="color: var(--muted);">10 Days</span>
           </div>
-          <div class="outlook-list" id="tenDayList"></div>
-        </article>
-
-        <!-- Column 2: Hourly Curve + Regional Doppler Preview -->
-        <div class="bento-middle">
-          <article class="card">
-            <div class="card-header wrap">
-              <div>
-                <h2 class="headline-sm" id="hourlyTitle">Hourly Curve · Today</h2>
-                <p class="mono-sm muted" id="hourlyMeta">12:00 · 58° · 10% precip · 12 mph</p>
-              </div>
-              <div class="seg-tabs" id="hourlyMetricTabs" role="tablist" aria-label="Hourly metric">
-                <button type="button" class="seg-tab active" data-metric="temp">Temp</button>
-                <button type="button" class="seg-tab" data-metric="precip">Precip</button>
-                <button type="button" class="seg-tab" data-metric="wind">Wind</button>
-              </div>
-            </div>
-            <div class="hourly-svg-wrap" id="hourlySvgWrap"></div>
-            <div class="hourly-chip-row" id="hourlyChipRow"></div>
-          </article>
-
-          <article class="card">
-            <div class="card-header">
-              <div>
-                <h2 class="headline-sm">Regional Doppler Radar</h2>
-                <p class="body-sm muted" id="miniRadarSummary">Light coastal showers moving NE at 14 kt</p>
-              </div>
-              <button type="button" class="link-btn" id="expandRadarBtn">Full Desk →</button>
-            </div>
-            <div class="seg-tabs inline" id="miniRadarLayerTabs" role="tablist" aria-label="Mini radar layer">
-              <button type="button" class="seg-tab secondary active" data-layer="precip">Precip</button>
-              <button type="button" class="seg-tab secondary" data-layer="wind">Wind</button>
-              <button type="button" class="seg-tab secondary" data-layer="temp">Pressure</button>
-            </div>
-            <div class="mini-radar-frame">
-              <canvas id="miniRadarCanvas" aria-label="Regional Doppler radar preview"></canvas>
-              <div class="radar-mini-overlay">
-                <span class="mono-sm" id="miniRadarLiveLabel">Live · 09:40</span>
-                <div class="dbz-inline">
-                  <span class="label-sm muted">Light</span>
-                  <span class="dbz-bar"></span>
-                  <span class="label-sm muted">Heavy</span>
-                </div>
-              </div>
-            </div>
-            <div class="mini-radar-footer">
-              <span class="mono-sm muted" id="miniRadarFrameLabel">Frame 1 / 4</span>
-              <button type="button" class="btn-primary btn-sm" id="miniRadarPlayBtn">Play Radar Loop</button>
-            </div>
-          </article>
+          <div id="daily-list" class="space-y-1.5"></div>
+          <button
+            id="toggle-mobile-days"
+            class="mt-3 w-full md:hidden pill-btn py-2 text-xs font-semibold border cursor-pointer"
+            style="border-color: var(--border); color: var(--muted);"
+          >
+            Show all 10 days
+          </button>
         </div>
 
-        <!-- Column 3: Air Quality, UV & Daylight, Outdoor Planning -->
-        <div class="bento-right">
-          <article class="card">
-            <div class="card-header">
-              <h2 class="headline-sm">Air Quality</h2>
-              <span class="status-pill success" id="aqiBadge">Good</span>
-            </div>
-            <div class="aqi-reading">
-              <span class="mono-lg aqi-num" id="aqiScore">28 AQI</span>
-              <span class="mono-sm muted" id="aqiPm">PM2.5 6.4 µg/m³</span>
-            </div>
-            <div class="meter-track">
-              <div class="meter-fill" id="aqiBarFill" style="width: 14%"></div>
-            </div>
-            <p class="body-sm muted" id="aqiSummary">Clean marine air; ideal for prolonged outdoor exertion.</p>
-          </article>
-
-          <article class="card">
-            <div class="card-header">
-              <h2 class="headline-sm">UV &amp; Daylight</h2>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="tile-icon">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-              </svg>
-            </div>
-            <div class="uv-row">
-              <span class="mono-lg" id="uvValue">3 Moderate</span>
-              <span class="mono-sm muted" id="uvPeak">Peak 12:30</span>
-            </div>
-            <div class="sun-grid">
-              <div class="sun-item">
-                <span class="label-sm muted">Sunrise</span>
-                <span class="mono-md" id="sunriseTime">07:22</span>
+        <!-- Col 2: Hourly Curve + Regional Doppler Radar -->
+        <div class="lg:col-span-5 space-y-5 md:space-y-6 order-1 lg:order-2">
+          <!-- Hourly Curve Card -->
+          <div class="isobar-card p-5">
+            <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+              <div>
+                <h2 id="hourly-title" class="font-display font-semibold text-lg">Hourly Curve · Today</h2>
+                <p id="hourly-readout" class="font-mono text-xs tabular mt-0.5" style="color: #7B1318;">
+                  12:00 · 58° · 10% precip · 12 mph
+                </p>
               </div>
-              <div class="sun-item">
-                <span class="label-sm muted">Sunset</span>
-                <span class="mono-md" id="sunsetTime">17:01</span>
+              <div class="flex items-center p-0.5 rounded-full border" style="background: var(--surface); border-color: var(--border);">
+                <button data-metric="temp" class="hourly-metric-btn pill-btn px-2.5 py-1 text-[11px] font-semibold cursor-pointer">Temp</button>
+                <button data-metric="precip" class="hourly-metric-btn pill-btn px-2.5 py-1 text-[11px] font-semibold cursor-pointer">Precip</button>
+                <button data-metric="wind" class="hourly-metric-btn pill-btn px-2.5 py-1 text-[11px] font-semibold cursor-pointer">Wind</button>
               </div>
             </div>
-          </article>
 
-          <article class="card">
-            <div class="card-header">
-              <h2 class="headline-sm">Outdoor Planning</h2>
-              <span class="mono-sm muted">Today</span>
+            <!-- Inline SVG Area + Line Chart (shown tablet/desktop) -->
+            <div class="hidden sm:block isobar-tile p-3 mb-3 overflow-hidden">
+              <svg id="hourly-svg" class="w-full h-36" viewBox="0 0 420 140" preserveAspectRatio="none"></svg>
             </div>
-            <div class="outdoor-list" id="outdoorList"></div>
-          </article>
+
+            <!-- 6 Clickable 3-Hour Slot Tiles -->
+            <div id="hourly-slots" class="flex sm:grid sm:grid-cols-6 gap-2 overflow-x-auto no-scrollbar pb-1"></div>
+          </div>
+
+          <!-- Regional Doppler Radar Preview Card -->
+          <div class="isobar-card p-5">
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <h2 class="font-display font-semibold text-lg">Regional Doppler Radar</h2>
+                <p id="mini-radar-sub" class="text-xs mt-0.5" style="color: var(--muted);">Light coastal showers moving NE at 14 kt</p>
+              </div>
+              <button
+                id="expand-radar-btn"
+                class="pill-btn px-2.5 py-1 text-[11px] font-semibold border cursor-pointer shrink-0"
+                style="border-color: var(--border); color: var(--ink);"
+              >
+                Expand Radar →
+              </button>
+            </div>
+
+            <div class="flex items-center gap-1.5 mb-3">
+              <button data-mini-layer="precip" class="mini-layer-btn pill-btn px-3 py-1 text-xs font-semibold cursor-pointer">Precip</button>
+              <button data-mini-layer="wind" class="mini-layer-btn pill-btn px-3 py-1 text-xs font-semibold cursor-pointer">Wind</button>
+              <button data-mini-layer="temp" class="mini-layer-btn pill-btn px-3 py-1 text-xs font-semibold cursor-pointer">Temp</button>
+            </div>
+
+            <div class="relative rounded-xl overflow-hidden border h-48" style="border-color: var(--border); background: #F5EFEF;">
+              <canvas id="mini-radar-canvas" class="w-full h-full block"></canvas>
+            </div>
+
+            <div class="flex items-center justify-between text-[11px] font-mono mt-2.5" style="color: var(--muted);">
+              <span id="mini-radar-time" class="tabular">Live · 09:40</span>
+              <div class="flex items-center gap-2">
+                <span>Light</span>
+                <div class="w-14 h-2 rounded-full" style="background: linear-gradient(90deg, #D4E3FF, #3B6090, #7B1318);"></div>
+                <span>Heavy</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between mt-3 pt-3 border-t" style="border-color: var(--border);">
+              <span id="mini-radar-frame" class="font-mono text-xs tabular" style="color: var(--muted);">Frame 1 / 4</span>
+              <button
+                id="mini-radar-play"
+                class="pill-btn inline-flex items-center gap-1.5 px-4 py-1.5 text-xs font-semibold text-white cursor-pointer"
+                style="background-color: #7B1318;"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                <span>Play Radar Loop</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Col 3: Indices Stack -->
+        <div class="lg:col-span-3 space-y-5 md:space-y-6 order-3">
+          <!-- Air Quality Card -->
+          <div class="isobar-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-display font-semibold text-lg">Air Quality</h2>
+              <span id="aqi-badge" class="pill-btn px-2.5 py-0.5 text-[11px] font-semibold text-white" style="background-color: #1E6B45;">Good</span>
+            </div>
+            <div class="flex items-baseline gap-2 mb-2.5">
+              <span id="aqi-value" class="font-mono font-bold text-2xl tabular">28 AQI</span>
+              <span id="aqi-pm25" class="font-mono text-[11px] tabular" style="color: var(--muted);">PM2.5 6.4 µg/m³</span>
+            </div>
+            <div class="w-full h-2 rounded-full overflow-hidden mb-3" style="background: var(--tile);">
+              <div id="aqi-bar" class="h-full rounded-full transition-all duration-300" style="width: 18%; background-color: #1E6B45;"></div>
+            </div>
+            <p id="aqi-desc" class="text-xs leading-relaxed" style="color: var(--muted);">
+              Clean marine air; ideal for prolonged outdoor exertion.
+            </p>
+          </div>
+
+          <!-- UV & Daylight Card -->
+          <div class="isobar-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-display font-semibold text-lg">UV &amp; Daylight</h2>
+              <svg class="w-4 h-4" style="color: #7B1318;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v2M4.93 4.93l1.41 1.41M20 12h2M19.07 4.93l-1.41 1.41M15.947 12.65a4 4 0 0 0-5.925-4.128M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6z"/></svg>
+            </div>
+            <div class="flex items-baseline justify-between mb-2.5">
+              <span id="uv-value" class="font-mono font-bold text-xl tabular">3 Moderate</span>
+              <span class="font-mono text-[11px] tabular" style="color: var(--muted);">Peak 12:30</span>
+            </div>
+            <div class="w-full h-2 rounded-full overflow-hidden mb-4" style="background: var(--tile);">
+              <div id="uv-bar" class="h-full rounded-full transition-all duration-300" style="width: 30%; background-color: #7B1318;"></div>
+            </div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+              <div>
+                <div style="color: var(--muted);">Sunrise</div>
+                <div id="sunrise-time" class="font-mono font-bold mt-0.5 tabular">07:22</div>
+              </div>
+              <div class="text-right">
+                <div style="color: var(--muted);">Sunset</div>
+                <div id="sunset-time" class="font-mono font-bold mt-0.5 tabular">17:01</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Outdoor Planning Card -->
+          <div class="isobar-card p-5">
+            <div class="flex items-center justify-between mb-3">
+              <h2 class="font-display font-semibold text-lg">Outdoor Planning</h2>
+              <span class="text-xs font-medium" style="color: #7B1318;">Today</span>
+            </div>
+            <div id="outdoor-list" class="space-y-2.5"></div>
+          </div>
         </div>
       </div>
     </section>
 
-    <!-- ==================== VIEW 2: RADAR & STORM DESK ==================== -->
-    <section class="view" id="viewRadar" aria-label="Radar and Storm Desk">
-      <div class="radar-desk-grid">
-        <article class="card radar-main-card">
-          <div class="card-header wrap">
+    <!-- ============== VIEW 2: RADAR & STORM DESK ============== -->
+    <section id="view-radar" class="view-panel hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 md:gap-6 items-start">
+        <div class="isobar-card p-5 md:p-6 lg:col-span-8">
+          <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div>
-              <h1 class="headline-md" id="radarStationTitle">Northern California · KMUX Doppler</h1>
-              <p class="body-sm muted" id="radarStationSub">Base Reflectivity 0.5° · Sweep 14 kt NE</p>
+              <h1 id="radar-desk-title" class="font-display font-bold text-2xl md:text-3xl tracking-tight">Northern California · KMUX Doppler</h1>
+              <p id="radar-desk-sub" class="text-xs md:text-sm mt-0.5" style="color: var(--muted);">Base Reflectivity 0.5° · Sweep 14 kt NE</p>
             </div>
-            <div class="zoom-controls">
-              <button type="button" class="icon-btn" id="radarZoomOut" aria-label="Zoom out">−</button>
-              <span class="mono-sm zoom-label" id="radarZoomLabel">1.0x</span>
-              <button type="button" class="icon-btn" id="radarZoomIn" aria-label="Zoom in">+</button>
-            </div>
-          </div>
-
-          <div class="full-radar-frame">
-            <canvas id="fullRadarCanvas" aria-label="Interactive Doppler radar canvas"></canvas>
-            <div class="radar-coords-pill mono-sm" id="radarCoordsPill">37°46′N 122°25′W | 0 – 25 km</div>
-          </div>
-
-          <div class="radar-meta-bar">
-            <span class="mono-sm muted" id="radarLiveStamp">Live · 09:40 PST</span>
-            <div class="dbz-scale-wrap">
-              <span class="label-sm muted">dBZ Scale</span>
-              <span class="dbz-swatch s1"></span>
-              <span class="dbz-swatch s2"></span>
-              <span class="dbz-swatch s3"></span>
-              <span class="dbz-swatch s4"></span>
-              <span class="dbz-swatch s5"></span>
-              <span class="mono-sm muted">15–55+</span>
+            <div class="flex items-center gap-2">
+              <button id="radar-zoom-out" class="w-8 h-8 rounded-full border flex items-center justify-center font-mono text-sm cursor-pointer" style="border-color: var(--border); background: var(--tile);">−</button>
+              <span id="radar-zoom-label" class="font-mono text-xs tabular w-10 text-center" style="color: var(--muted);">1.0x</span>
+              <button id="radar-zoom-in" class="w-8 h-8 rounded-full border flex items-center justify-center font-mono text-sm cursor-pointer" style="border-color: var(--border); background: var(--tile);">+</button>
             </div>
           </div>
 
-          <div class="radar-playback-bar">
-            <button type="button" class="btn-primary" id="radarPlayBtn">Pause Animation</button>
-            <div class="timeline-pills" id="radarTimelinePills">
-              <button type="button" class="time-pill" data-offset="-60">-60m</button>
-              <button type="button" class="time-pill" data-offset="-30">-30m</button>
-              <button type="button" class="time-pill active" data-offset="0">Live</button>
-              <button type="button" class="time-pill" data-offset="30">+30m</button>
-              <button type="button" class="time-pill" data-offset="60">+60m</button>
-              <button type="button" class="time-pill" data-offset="90">+90m</button>
+          <div class="relative rounded-2xl overflow-hidden border h-[360px] md:h-[460px]" style="border-color: var(--border); background: #F4F7FC;">
+            <canvas id="full-radar-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+            <div id="radar-coord-pill" class="absolute top-3 left-3 pill-btn px-3 py-1 font-mono text-[11px] tabular border" style="background: rgba(255,255,255,0.92); border-color: var(--border); color: #241918;">
+              37°46′N 122°25′W | 0 – 25 km
             </div>
           </div>
-        </article>
 
-        <aside class="radar-sidebar">
-          <article class="card">
-            <div class="card-header">
-              <div>
-                <h2 class="headline-sm">Tracked Storm Cells</h2>
-                <p class="body-sm muted">Select a cell to center radar</p>
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs font-mono mt-3" style="color: var(--muted);">
+            <span id="radar-status-time" class="tabular">Live · 09:40 PST</span>
+            <div class="flex items-center gap-2">
+              <span>dBZ Scale</span>
+              <div class="flex items-center gap-1">
+                <span class="w-5 h-2 rounded-full" style="background: #D4E3FF;"></span>
+                <span class="w-5 h-2 rounded-full" style="background: #3B6090;"></span>
+                <span class="w-5 h-2 rounded-full" style="background: #004548;"></span>
+                <span class="w-5 h-2 rounded-full" style="background: #A85506;"></span>
+                <span class="w-5 h-2 rounded-full" style="background: #7B1318;"></span>
               </div>
-              <span class="advisory-pill" id="stormCellCountBadge">2 Active</span>
+              <span class="tabular">15–55+</span>
             </div>
-            <div class="storm-cell-list" id="stormCellList"></div>
-          </article>
+          </div>
 
-          <article class="card">
-            <div class="card-header">
-              <div>
-                <h2 class="headline-sm">Nearby METAR Stations</h2>
-                <p class="body-sm muted">Live surface wind &amp; barometric pressure</p>
-              </div>
+          <div class="flex flex-wrap items-center gap-2 mt-4 pt-4 border-t" style="border-color: var(--border);">
+            <button
+              id="full-radar-play"
+              class="pill-btn inline-flex items-center gap-2 px-4 py-2 text-xs font-semibold text-white cursor-pointer"
+              style="background-color: #7B1318;"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+              <span>Pause Animation</span>
+            </button>
+            <div id="radar-offset-pills" class="flex flex-wrap items-center gap-1.5"></div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-4 space-y-5 md:space-y-6">
+          <div class="isobar-card p-5">
+            <div class="flex items-center justify-between mb-1">
+              <h2 class="font-display font-semibold text-lg">Tracked Storm Cells</h2>
+              <span id="storm-count-badge" class="pill-btn px-2.5 py-0.5 text-[11px] font-semibold text-white" style="background-color: #7B1318;">2 Active</span>
             </div>
-            <div class="metar-list" id="metarStationList"></div>
-          </article>
-        </aside>
+            <p class="text-xs mb-4" style="color: var(--muted);">Select a cell to center radar</p>
+            <div id="storm-cells-list" class="space-y-2.5"></div>
+          </div>
+
+          <div class="isobar-card p-5">
+            <h2 class="font-display font-semibold text-lg mb-1">Nearby METAR Stations</h2>
+            <p class="text-xs mb-4" style="color: var(--muted);">Live surface wind &amp; barometric pressure</p>
+            <div id="metar-list" class="space-y-2.5"></div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- ==================== VIEW 3: SAVED CITIES & ROUTES ==================== -->
-    <section class="view" id="viewCities" aria-label="Saved Cities and Routes">
-      <div class="cities-header">
+    <!-- ============== VIEW 3: SAVED CITIES & ROUTES ============== -->
+    <section id="view-cities" class="view-panel hidden space-y-5 md:space-y-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 class="headline-lg">Saved Cities &amp; Routes</h1>
-          <p class="body-md muted">Compare local time, flight visibility, and 3-day packing conditions across destinations.</p>
+          <h1 class="font-display font-bold text-2xl md:text-3xl tracking-tight">Saved Cities &amp; Routes</h1>
+          <p class="text-sm mt-0.5" style="color: var(--muted);">Compare local time, flight visibility, and 3-day packing conditions across destinations.</p>
         </div>
-        <div class="search-field-wrap">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="search-icon" aria-hidden="true">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
-          <input type="search" id="cityFilterInput" placeholder="Filter by city or airport..." aria-label="Filter saved cities" />
+        <div class="flex items-center gap-2 w-full md:w-auto">
+          <div class="relative flex-1 md:w-72">
+            <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2" style="color: var(--muted);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+            <input
+              id="city-filter-input"
+              type="text"
+              placeholder="Filter by city or airport..."
+              class="pill-btn w-full pl-10 pr-4 py-2 text-sm border outline-none"
+              style="background: var(--card); border-color: var(--border); color: var(--ink);"
+            />
+          </div>
+          <button
+            id="open-add-city-mobile"
+            class="xl:hidden pill-btn px-3.5 py-2 text-xs font-semibold text-white shrink-0 cursor-pointer"
+            style="background-color: #7B1318;"
+          >
+            + Add
+          </button>
         </div>
       </div>
 
-      <div class="cities-grid" id="citiesGrid"></div>
+      <div id="cities-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
     </section>
   </main>
 
-  <!-- FOOTER -->
-  <footer class="footer">
-    <div class="footer-inner">
-      <div class="footer-left">
-        <span class="status-tag" id="dataSourceBadge">Baseline Data</span>
-        <span class="body-sm muted">
-          Weather &amp; AQI by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0) ·
-          Geolocation by <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener">BigDataCloud</a>
-        </span>
-      </div>
-      <div class="footer-right">
-        <span class="mono-sm muted" id="footerLastUpdated">Last sync: —</span>
-        <button type="button" class="pill-btn" id="openJsonBtn">View Live API JSON</button>
-      </div>
+  <!-- ==================== FOOTER ==================== -->
+  <footer class="max-w-7xl w-full mx-auto px-4 md:px-6 mt-8 pt-4 border-t flex flex-wrap items-center justify-between gap-3 text-[11px]" style="border-color: var(--border); color: var(--muted);">
+    <div>
+      Forecast &amp; Air Quality by <a href="https://open-meteo.com/" target="_blank" rel="noopener" class="underline">Open-Meteo</a> (CC BY 4.0) · Location resolution by <a href="https://www.bigdatacloud.com/" target="_blank" rel="noopener" class="underline">BigDataCloud</a>
     </div>
+    <button
+      id="open-json-modal"
+      class="pill-btn px-3 py-1 font-mono font-semibold border cursor-pointer"
+      style="border-color: var(--border); color: var(--ink); background: var(--card);"
+    >
+      View Live API JSON
+    </button>
   </footer>
 
-  <!-- MOBILE BOTTOM NAV -->
-  <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile Navigation">
-    <button type="button" class="mobile-tab active" data-view="forecast">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2" />
-      </svg>
-      <span>Forecast</span>
+  <!-- ==================== MOBILE BOTTOM NAV ==================== -->
+  <nav
+    class="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t px-4 py-2.5 flex items-center justify-around backdrop-blur-md"
+    style="background-color: color-mix(in srgb, var(--surface) 95%, transparent); border-color: var(--border);"
+  >
+    <button data-view="forecast" class="mobile-nav-tab pill-btn flex items-center gap-1.5 px-5 py-2 text-xs font-semibold cursor-pointer">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+      Forecast
     </button>
-    <button type="button" class="mobile-tab" data-view="radar">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-        <circle cx="12" cy="12" r="9" />
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 12l6-4" />
-      </svg>
-      <span>Radar</span>
+    <button data-view="radar" class="mobile-nav-tab pill-btn flex items-center gap-1.5 px-5 py-2 text-xs font-semibold cursor-pointer">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg>
+      Radar
     </button>
-    <button type="button" class="mobile-tab" data-view="cities">
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M3 21h18M5 21V7l7-4 7 4v14M9 21v-4h6v4" />
-      </svg>
-      <span>Cities</span>
+    <button data-view="cities" class="mobile-nav-tab pill-btn flex items-center gap-1.5 px-5 py-2 text-xs font-semibold cursor-pointer">
+      <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V7l8-4v18M19 21V11l-6-4"/></svg>
+      Cities
     </button>
   </nav>
 
-  <!-- MODAL: ADD CITY -->
-  <div class="modal-backdrop hidden" id="addCityModal" role="dialog" aria-modal="true" aria-labelledby="addCityTitle">
-    <div class="modal-card">
-      <div class="modal-head">
-        <h2 class="headline-sm" id="addCityTitle">Add City via Open-Meteo Geocoding</h2>
-        <button type="button" class="icon-btn" id="closeAddCityBtn" aria-label="Close modal">✕</button>
+  <!-- ==================== ADD CITY MODAL ==================== -->
+  <div id="add-city-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="isobar-card w-full max-w-md p-6 space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="font-display font-bold text-xl">Add Destination</h3>
+          <p class="text-xs mt-0.5" style="color: var(--muted);">Search any city via Open-Meteo Geocoding</p>
+        </div>
+        <button id="close-add-city" class="w-8 h-8 rounded-full flex items-center justify-center border cursor-pointer" style="border-color: var(--border);">✕</button>
       </div>
-      <div class="search-field-wrap full">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" class="search-icon" aria-hidden="true">
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-        <input type="search" id="geoSearchInput" placeholder="Search city (e.g., Gurgaon, Tokyo, Austin)..." autocomplete="off" />
-      </div>
-      <p class="body-sm muted" id="geoSearchStatus">Type at least 2 characters to search global stations.</p>
-      <div class="geo-results" id="geoResultsList"></div>
+      <form id="geo-search-form" class="flex gap-2">
+        <input
+          id="geo-search-input"
+          type="text"
+          placeholder="e.g., Delhi, Paris, Singapore..."
+          class="pill-btn flex-1 px-4 py-2 text-sm border outline-none"
+          style="background: var(--tile); border-color: var(--border); color: var(--ink);"
+          required
+        />
+        <button type="submit" class="pill-btn px-4 py-2 text-xs font-semibold text-white cursor-pointer" style="background-color: #7B1318;">
+          Search
+        </button>
+      </form>
+      <div id="geo-results" class="space-y-2 max-h-60 overflow-y-auto"></div>
     </div>
   </div>
 
-  <!-- MODAL: RAW API JSON INSPECTOR -->
-  <div class="modal-backdrop hidden" id="jsonModal" role="dialog" aria-modal="true" aria-labelledby="jsonModalTitle">
-    <div class="modal-card modal-wide">
-      <div class="modal-head">
-        <h2 class="headline-sm" id="jsonModalTitle">Live API &amp; Config JSON Inspector</h2>
-        <div class="modal-head-actions">
-          <button type="button" class="pill-btn" id="copyJsonBtn">Copy JSON</button>
-          <button type="button" class="icon-btn" id="closeJsonBtn" aria-label="Close modal">✕</button>
+  <!-- ==================== LIVE API JSON INSPECTOR MODAL ==================== -->
+  <div id="json-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="isobar-card w-full max-w-3xl max-h-[85vh] flex flex-col p-5 md:p-6 space-y-3" style="background: #1B1110; color: #F4DDDB; border-color: #574140;">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="font-display font-bold text-lg">Live API JSON Inspector</h3>
+          <p id="json-modal-sub" class="font-mono text-[11px] text-[#DFBFBD]">Active station telemetry</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="copy-json-btn" class="pill-btn px-3 py-1 text-xs font-semibold cursor-pointer" style="background: #7B1318; color: #FFFFFF;">Copy JSON</button>
+          <button id="close-json-modal" class="w-8 h-8 rounded-full flex items-center justify-center border cursor-pointer" style="border-color: #574140;">✕</button>
         </div>
       </div>
-      <div class="seg-tabs inline" id="jsonModalTabs" role="tablist">
-        <button type="button" class="seg-tab active" data-json="forecast">Forecast API</button>
-        <button type="button" class="seg-tab" data-json="aqi">Air Quality API</button>
-        <button type="button" class="seg-tab" data-json="location">Location &amp; Config</button>
+      <div class="flex gap-1.5">
+        <button data-json-tab="forecast" class="json-tab pill-btn px-3 py-1 text-xs font-mono cursor-pointer">Forecast</button>
+        <button data-json-tab="aqi" class="json-tab pill-btn px-3 py-1 text-xs font-mono cursor-pointer">Air Quality</button>
+        <button data-json-tab="endpoints" class="json-tab pill-btn px-3 py-1 text-xs font-mono cursor-pointer">Endpoints</button>
       </div>
-      <pre class="json-pre mono-sm" id="jsonViewerPre">{}</pre>
+      <pre id="json-modal-pre" class="flex-1 overflow-auto rounded-xl p-4 font-mono text-[11px] leading-relaxed" style="background: #160C0B; border: 1px solid #3F3130;"></pre>
     </div>
   </div>
 
-  <!-- TOAST -->
-  <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
-
-  <script src="app.js" defer></script>
+  <!-- Application Script -->
+  <script src="app.js"></script>
 </body>
 </html>
